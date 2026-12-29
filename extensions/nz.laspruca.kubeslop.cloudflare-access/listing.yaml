@@ -1,0 +1,25 @@
+# Written by kubeslop's release workflow.
+id: nz.laspruca.kubeslop.cloudflare-access
+name: Cloudflare Access
+owner: LaSpruca
+description: Signs people in to a kubeslop server with Cloudflare Access, and acts as each of them in the cluster.
+homepage: https://github.com/LaSpruca/kubeslop/tree/main/extensions/cloudflare-access
+keywords:
+- cloudflare
+- access
+- zero trust
+- sign in
+- authentication
+- sso
+- jwt
+publicKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILk/ASlE8dIxaMFBx5QOIbzwD6D4V8mDMfZ1TNH6dVUF LaSpruca kubeslop extensions
+versions:
+- version: 0.1.0
+  package: ghcr.io/laspruca/kubeslop-cloudflare-access@sha256:5460b958d2dd918fbcf0cf45175938623edc9e0a27680dbe383fa86c403b18e9
+  signature: |
+    -----BEGIN SSH SIGNATURE-----
+    U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAguT8BKUTx0jFowUHHlA4hvPAPoP
+    hXyYMx9nVM0fp1VQUAAAASa3ViZXNsb3AtZXh0ZW5zaW9uAAAAAAAAAAZzaGE1MTIAAABT
+    AAAAC3NzaC1lZDI1NTE5AAAAQHI1KTPn6cx7v8bazkjPxL1rIJBwWCTos+8oqvYzJIKl5K
+    fj2QLejMq7C4Bw7Slzcy55S0aD7/n99LIUj0zseA4=
+    -----END SSH SIGNATURE-----
