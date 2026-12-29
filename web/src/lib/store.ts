@@ -44,6 +44,7 @@ export function permissions(manifest: Record<string, any>) {
       verbs: rule.verbs ?? [],
     })),
     secrets: Boolean(p.secrets),
+    authenticate: Boolean(p.authenticate),
     http: (p.http ?? []) as string[],
     credentials: (p.credentials ?? []) as string[],
     limits: (manifest.limits ?? {}) as { memory?: string; timeout?: string },
