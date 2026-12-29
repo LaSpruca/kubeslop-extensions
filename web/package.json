@@ -1,0 +1,21 @@
+{
+  "name": "kubeslop-extensions-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "cd .. && python3 scripts/build_index.py build",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "0.5.1",
+    "astro": "^7.5.4"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.0"
+  }
+}

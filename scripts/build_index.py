@@ -1,12 +1,11 @@
-"""Builds the store's site: index.json, which kubeslop reads once its signature verifies, and a
-page for people. A version that no longer checks out is left out of the index, and said why;
-the rest still publish.
+"""Builds what the store publishes: index.json, which kubeslop reads once its signature verifies,
+and store.json, the same listings with what the web pages need, which the site in web/ is built
+from. A version that no longer checks out is left out of both, and said why; the rest still publish.
 
-    python3 scripts/build_index.py SITE_DIRECTORY
+    python3 scripts/build_index.py OUT_DIRECTORY
 """
 
 import datetime
-import html
 import json
 import sys
 from pathlib import Path
@@ -18,8 +17,8 @@ VALID_FOR = datetime.timedelta(days=30)
 
 
 def main():
-    site = Path(sys.argv[1])
-    site.mkdir(parents=True, exist_ok=True)
+    out = Path(sys.argv[1])
+    out.mkdir(parents=True, exist_ok=True)
     entries, problems = [], []
     for path in sorted(Path("extensions").glob("*/listing.yaml")):
         try:
@@ -41,36 +40,22 @@ def main():
             entries.append(index_entry({**listing, "versions": versions}, manifests))
     expires = (datetime.datetime.now(datetime.timezone.utc) + VALID_FOR).replace(microsecond=0)
     index = {"format": 1, "expires": expires.isoformat().replace("+00:00", "Z"), "extensions": entries}
-    (site / "index.json").write_text(json.dumps(index, separators=(",", ":"), sort_keys=True))
-    (site / "index.html").write_text(page(entries))
+    (out / "index.json").write_text(json.dumps(index, separators=(",", ":"), sort_keys=True))
+    (out / "store.json").write_text(json.dumps([web_entry(entry) for entry in entries], indent=1, sort_keys=True))
     for problem in problems:
         print(f"::warning::{problem}")
     print(f"{len(entries)} extension(s) in the index, which expires at {index['expires']}")
 
 
-def page(entries):
-    rows = "\n".join(
-        f"<li><strong>{html.escape(entry['name'])}</strong> <code>{html.escape(entry['id'])}</code> "
-        f"{html.escape(entry['versions'][0]['version'])} by {html.escape(entry['owner'])}"
-        f"{' · privileged' if privileged(entry['versions'][0]['manifest'].get('permissions', {})) else ''}"
-        f"{' · signed' if entry.get('publicKey') else ''}<br>{html.escape(entry['description'])}</li>"
-        for entry in entries
-    )
-    return f"""<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>kubeslop extensions</title>
-<style>body{{font:15px/1.5 system-ui,sans-serif;max-width:46rem;margin:3rem auto;padding:0 1rem}}li{{margin:0 0 1rem}}code{{font-size:13px}}</style>
-<h1>kubeslop extensions</h1>
-<p>The extensions kubeslop can install from this store. Browse and install them from kubeslop's Extensions page;
-kubeslop reads <a href="index.json">index.json</a>, signed in <a href="index.json.sig">index.json.sig</a>.
-To publish one, see <a href="https://github.com/LaSpruca/kubeslop-extensions">the store's repository</a>.</p>
-<ul>
-{rows or '<li>None yet.</li>'}
-</ul>
-</html>
-"""
+def web_entry(entry):
+    """An index entry with what the pages show but kubeslop works out for itself."""
+    return {
+        **entry,
+        "versions": [
+            {**version, "privileged": privileged(version["manifest"].get("permissions", {}))}
+            for version in entry["versions"]
+        ],
+    }
 
 
 if __name__ == "__main__":

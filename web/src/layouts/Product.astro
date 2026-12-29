@@ -1,0 +1,111 @@
+---
+import Base from './Base.astro';
+import Badges from '../components/Badges.astro';
+import Icon from '../components/Icon.astro';
+import { everything, href, repository, snippet, REPOSITORY, type Listing } from '../lib/store';
+
+interface Props { listing: Listing; tab: 'overview' | 'versions' | 'permissions' }
+const { listing, tab } = Astro.props;
+const all = (await everything()).sort((a, b) => a.listing.name.localeCompare(b.listing.name));
+const page = all.find((entry) => entry.listing.id === listing.id)?.page;
+const latest = listing.versions[0];
+const base = href(`extensions/${listing.id}/`);
+const tabs = [
+  { key: 'overview', label: 'Overview', path: base },
+  { key: 'versions', label: `Versions & changes`, path: `${base}versions/` },
+  { key: 'permissions', label: 'Permissions', path: `${base}permissions/` },
+];
+const shows = listing.detect.map((rule) => `${rule.kind.plural}.${rule.kind.group}`);
+---
+<Base title={listing.name} description={listing.description}>
+  <div class="product">
+    <aside class="side">
+      <div class="heading">Extensions</div>
+      {all.map(({ listing: other }) => (
+        <a href={href(`extensions/${other.id}/`)} class:list={{ on: other.id === listing.id }}>{other.name}</a>
+      ))}
+      <div class="heading">Publish</div>
+      <a href={`${REPOSITORY}#how-trust-works`}>How trust works</a>
+      <a href={`${REPOSITORY}#publishing-an-extension`}>Add a listing</a>
+      <a href={`${REPOSITORY}#running-your-own-store`}>Run your own store</a>
+    </aside>
+
+    <main>
+      <div class="head">
+        <Icon name={listing.name} icon={page?.data.icon} />
+        <div class="who">
+          <h1>{listing.name}</h1>
+          <div class="meta">
+            <a href={`https://github.com/${listing.owner}`}>{listing.owner}</a>
+            <Badges listing={listing} />
+            {listing.keywords.slice(0, 4).map((word) => <span class="pill">{word}</span>)}
+          </div>
+        </div>
+        <button class="button" id="copy" data-snippet={snippet(listing)} title="Copies the lines for kubeslop's Helm values">Copy install</button>
+      </div>
+      <p class="description">{listing.description}</p>
+
+      <nav class="tabs">
+        {tabs.map((t) => <a href={t.path} class:list={{ on: t.key === tab }}>{t.label}</a>)}
+      </nav>
+
+      <div class="cols">
+        <div class="content"><slot /></div>
+        <aside class="facts">
+          <div><b>Install</b>
+            <span>On the desktop, from the <i>Extensions</i> page. On a server, in the Helm values:</span>
+            <pre>{snippet(listing)}</pre></div>
+          <div><b>Latest</b><span>{latest.version}</span></div>
+          <div><b>Package</b><code>{repository(latest)}</code></div>
+          {listing.homepage && <div><b>Source</b><a href={listing.homepage}>{listing.homepage.replace(/^https?:\/\/(www\.)?/, '')}</a></div>}
+          {shows.length > 0 && <div><b>Suggested where a cluster has</b>{shows.map((s) => <code>{s}</code>)}</div>}
+          <div><b>Id</b><code>{listing.id}</code></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</Base>
+
+<script>
+  const button = document.getElementById('copy') as HTMLButtonElement;
+  button.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(button.dataset.snippet!);
+    const label = button.textContent;
+    button.textContent = 'Copied';
+    setTimeout(() => (button.textContent = label), 1400);
+  });
+</script>
+
+<style>
+  .product { flex: 1; display: grid; grid-template-columns: 210px minmax(0, 1fr); }
+  .side { background: var(--panel); border-right: 1px solid var(--border); padding: 18px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .side .heading { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 0 10px; margin: 14px 0 4px; }
+  .side .heading:first-child { margin-top: 0; }
+  .side a { padding: 5px 10px; border-radius: 5px; color: var(--muted); font-size: 13px; }
+  .side a:hover { background: var(--hover); color: var(--text); text-decoration: none; }
+  .side a.on { background: var(--selected); color: var(--text); font-weight: 600; }
+  main { padding: 26px 32px 48px; max-width: 1100px; width: 100%; }
+  .head { display: flex; gap: 14px; align-items: center; }
+  .who { flex: 1; min-width: 0; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+  .meta > a { color: var(--muted); margin-right: 4px; }
+  .description { color: var(--muted); margin: 12px 0 0; max-width: 70ch; }
+  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border); margin: 18px 0 22px; }
+  .tabs a { color: var(--muted); padding: 0 0 9px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs a:hover { color: var(--text); text-decoration: none; }
+  .tabs a.on { color: var(--text); border-bottom-color: var(--accent); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 32px; }
+  .facts { display: flex; flex-direction: column; gap: 14px; font-size: 12.5px; color: var(--muted); }
+  .facts > div { display: flex; flex-direction: column; gap: 3px; }
+  .facts b { color: var(--text); font-weight: 600; }
+  .facts code, .facts a { word-break: break-all; }
+  .facts code { color: var(--text); }
+  .facts pre { margin: 4px 0 0; padding: 8px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 11.5px; overflow-x: auto; }
+  @media (max-width: 900px) {
+    .product { grid-template-columns: 1fr; }
+    .side { display: none; }
+    .cols { grid-template-columns: 1fr; }
+    main { padding: 20px; }
+  }
+</style>

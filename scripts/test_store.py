@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from store import Refused, check_version, index_entry, privileged, read_listing, verify
+from store import Refused, check_page_file, check_version, index_entry, privileged, read_listing, verify
 
 DIGEST = "sha256:" + "0123456789abcdef" * 4
 PACKAGE = f"ghcr.io/example/hello@{DIGEST}"
@@ -120,6 +120,38 @@ class Index(unittest.TestCase):
         self.assertEqual(entry["versions"][0]["manifest"]["id"], "io.github.example.hello")
         self.assertEqual(entry["detect"], [{"kind": {"group": "example.com", "plural": "hellos"}}])
         self.assertNotIn("publicKey", entry)
+
+
+class Pages(unittest.TestCase):
+    FOLDER = "extensions/io.github.example.hello"
+    PNG = b"\x89PNG\r\n\x1a\n" + bytes(64)
+
+    def check(self, name, data, exists=lambda path: path.endswith("/img/shot.png")):
+        return check_page_file(f"{self.FOLDER}/{name}", data, read_listing(LISTING), exists)
+
+    def test_pages_changelogs_and_images_are_accepted(self):
+        self.check("storepage.md", b"---\nscreenshots:\n  - {src: ./img/shot.png, alt: The tab}\n---\n# Hello\n")
+        self.check("storepage.md", b"No front matter at all.\n")
+        self.check("changelog.v1.0.0.md", b"---\ndate: 2026-12-29\n---\n- First.\n")
+        self.check("img/shot.png", self.PNG)
+        self.check("img/shot.webp", b"RIFF\0\0\0\0WEBPVP8 ")
+
+    def test_what_the_site_cant_build_from_is_refused(self):
+        for name, data, reason in [
+            ("index.html", b"<script>", "isn't something"),
+            ("img/logo.svg", b"<svg/>", "isn't something"),
+            ("img/shot.png", b"GIF89a", "isn't the png"),
+            ("img/shot.png", self.PNG + bytes(3 * 1024 * 1024), "at most"),
+            ("changelog.v2.0.0.md", b"- Later.", "doesn't list"),
+            ("changelog.v1.0.0.md", b"---\ndate: yesterday\n---\n", "2026-12-31"),
+            ("storepage.md", b"---\nlayout: evil\n---\n", "doesn't know"),
+            ("storepage.md", b"---\nicon: ../../other/img/a.png\n---\n", "img/ folder"),
+            ("storepage.md", b"---\nscreenshots:\n  - {src: ./img/missing.png, alt: Gone}\n---\n", "img/ folder"),
+            ("storepage.md", b"---\nscreenshots:\n  - ./img/shot.png\n---\n", "src and alt"),
+            ("storepage.md", b"\xff\xfe", "UTF-8"),
+        ]:
+            with self.subTest(name=name, reason=reason), self.assertRaisesRegex(Refused, reason):
+                self.check(name, data)
 
 
 if __name__ == "__main__":

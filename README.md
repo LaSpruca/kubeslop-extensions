@@ -3,9 +3,10 @@
 The extensions [kubeslop](https://github.com/LaSpruca/kubeslop) can install. Browse them on
 kubeslop's **Extensions** page, or at <https://laspruca.github.io/kubeslop-extensions/>.
 
-This store is a static site with no server. Every listing is a file in `extensions/`, added by
+This store is a static site with no server. Every listing is a folder in `extensions/`, added by
 pull request and checked by CI. When `main` changes, and weekly, a workflow builds `index.json`
-from the listings, signs it with the store's key, and publishes it to GitHub Pages. kubeslop
+from the listings, signs it with the store's key, builds the site from the listings and their
+pages, and publishes both to GitHub Pages. kubeslop
 refuses an index that isn't signed with that key ([`store.pub`](store.pub)) or that has expired.
 
 ## How trust works
@@ -52,9 +53,29 @@ crate, packaged as an OCI artifact with its manifest, `kubeslop-extension.yaml`.
    [`template/listing.yaml`](template/listing.yaml). For a new version, add it to the top of
    `versions`.
 
+### Its page
+
+Beside `listing.yaml`, a listing's folder can hold its page on the site. Without one, the page
+shows the listing's description.
+
+```
+extensions/<id>/
+  listing.yaml
+  storepage.md          the page, in Markdown; see template/storepage.md
+  changelog.v0.1.0.md   what changed in 0.1.0, shown with that version
+  changelog.v0.2.0.md
+  img/screenshot.png    PNG, JPEG, WebP or GIF, at most 2 MiB each
+```
+
+`storepage.md`'s front matter names its `screenshots` (each a `src` in `img/` and an `alt`) and an
+optional `icon`. The first screenshot is the listing's picture on the store's front page. A
+changelog's front matter can say its `date`. The site drops raw HTML from the Markdown, and links
+that aren't http(s), mailto or relative.
+
 ### What the checks look for
 
-- Only listings change, unless a [maintainer](MAINTAINERS) opened the pull request.
+- Only listings and their pages change, unless a [maintainer](MAINTAINERS) opened the pull
+  request.
 - A new listing names the person who opened the pull request as `owner`. After that, only the
   owner on `main` can change it.
 - Ids are reverse DNS, and a listing lives in `extensions/<its id>/`.
@@ -62,6 +83,8 @@ crate, packaged as an OCI artifact with its manifest, `kubeslop-extension.yaml`.
 - Each package is public, pinned to its digest, and its manifest agrees with the listing on id,
   version and owner.
 - Signatures verify against the listing's `publicKey`, and privileged extensions are signed.
+- A page's files are only those above. Images are what their name says and at most 2 MiB; no
+  SVG. Changelogs are for listed versions. Screenshots and icons are in the listing's `img/`.
 
 ## Running your own store
 
@@ -70,7 +93,9 @@ kubeslop reads any number of stores. To run one:
 1. Fork this repository and empty `extensions/`.
 2. Make a signing key: `ssh-keygen -t ed25519 -N "" -f store`. Put `store.pub` in the
    repository, and the private key in an Actions secret called `STORE_SIGNING_KEY`.
-3. In the repository's Pages settings, publish from GitHub Actions.
+3. In the repository's Pages settings, publish from GitHub Actions. The site is built for
+   `https://<owner>.github.io/<repository>/`; the links in its header and footer point at this
+   repository, in `web/src/lib/store.ts`.
 4. Add it to kubeslop's Helm values:
 
    ```yaml
@@ -85,9 +110,16 @@ kubeslop reads any number of stores. To run one:
 
 ## Working on the store
 
-The scripts need Python 3 with PyYAML, and `ssh-keygen`.
+The scripts need Python 3 with PyYAML, and `ssh-keygen`. The site, in `web/`, is
+[Astro](https://astro.build) and needs Node 24 and pnpm.
 
 ```sh
 python3 -m unittest discover -s scripts -p 'test_*.py'
-python3 scripts/build_index.py site
+python3 scripts/build_index.py build   # index.json and store.json, which the site reads
+cd web && pnpm install
+pnpm dev                               # http://localhost:4321/kubeslop-extensions/
+pnpm build                             # the whole site, in ../site
 ```
+
+`pnpm dev` picks up changes to the pages as they are saved. Run `build_index.py` again after
+changing a `listing.yaml`.

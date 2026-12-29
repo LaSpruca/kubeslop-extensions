@@ -1,0 +1,42 @@
+---
+import { Image } from 'astro:assets';
+import { getEntry, render } from 'astro:content';
+import Product from '../../../layouts/Product.astro';
+import { listingPaths } from '../../../lib/paths';
+import type { Listing } from '../../../lib/store';
+
+export const getStaticPaths = listingPaths;
+const { listing } = Astro.props as { listing: Listing };
+const page = await getEntry('pages', listing.id);
+const { Content } = page ? await render(page) : { Content: null };
+const shots = page?.data.screenshots ?? [];
+---
+<Product listing={listing} tab="overview">
+  {shots.length > 0 && (
+    <div class="gallery">
+      <div class="track">
+        {shots.map((shot, i) => (
+          <figure id={`shot-${i + 1}`}>
+            <Image src={shot.src} alt={shot.alt} width={1400} />
+            <figcaption>{shot.alt}</figcaption>
+          </figure>
+        ))}
+      </div>
+      {shots.length > 1 && <div class="dots">{shots.map((shot, i) => <a href={`#shot-${i + 1}`} title={shot.alt}>{i + 1}</a>)}</div>}
+    </div>
+  )}
+  <div class="prose">
+    {Content ? <Content /> : <p>{listing.description}</p>}
+  </div>
+</Product>
+
+<style>
+  .gallery { margin-bottom: 22px; }
+  .track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; scrollbar-width: thin; }
+  figure { margin: 0; flex: 0 0 100%; scroll-snap-align: start; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--border); }
+  figcaption { color: var(--faint); font-size: 12px; margin-top: 6px; }
+  .dots { display: flex; gap: 6px; margin-top: 8px; }
+  .dots a { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--raised); color: var(--muted); font-size: 11px; }
+  .dots a:hover { background: var(--selected); text-decoration: none; }
+</style>
