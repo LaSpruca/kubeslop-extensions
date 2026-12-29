@@ -2,7 +2,7 @@
 id: nz.laspruca.kubeslop.argocd
 name: Argo CD
 owner: LaSpruca
-description: Sync, refresh and inspect Argo CD Applications.
+description: Sync, refresh and inspect Argo CD Applications, from a Sync tab or an object's actions.
 homepage: https://github.com/LaSpruca/kubeslop/tree/main/extensions/argocd
 keywords:
 - argocd
@@ -16,6 +16,15 @@ detect:
     plural: applications
 publicKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILk/ASlE8dIxaMFBx5QOIbzwD6D4V8mDMfZ1TNH6dVUF LaSpruca kubeslop extensions
 versions:
+- version: 0.2.0
+  package: ghcr.io/laspruca/kubeslop-argocd@sha256:4480d32ae731df9c6de653551175f39c7d5a2507ffe3cb15a640d6b00bf0bbc9
+  signature: |
+    -----BEGIN SSH SIGNATURE-----
+    U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAguT8BKUTx0jFowUHHlA4hvPAPoP
+    hXyYMx9nVM0fp1VQUAAAASa3ViZXNsb3AtZXh0ZW5zaW9uAAAAAAAAAAZzaGE1MTIAAABT
+    AAAAC3NzaC1lZDI1NTE5AAAAQEi/qsvw3pqWljqfI/PxQ7GhHv4waAR307pSvieejAW8Gl
+    76aPi8sWNWe2CGowdOPJbso+YxGDQ5sePfrprkigY=
+    -----END SSH SIGNATURE-----
 - version: 0.1.0
   package: ghcr.io/laspruca/kubeslop-argocd@sha256:89c07b353073beb0b9a569ef54d68fb79a07b0900bbee37c781d98f5cdc35d92
   signature: |
