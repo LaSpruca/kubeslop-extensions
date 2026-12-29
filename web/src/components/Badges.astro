@@ -1,0 +1,9 @@
+---
+import type { Listing } from '../lib/store';
+interface Props { listing: Listing; version?: boolean }
+const { listing, version = true } = Astro.props;
+const latest = listing.versions[0];
+---
+{version && <span class="pill">v{latest.version}</span>}
+{listing.publicKey && <span class="pill good" title="Every version is signed by its publisher">✓ signed</span>}
+{latest.privileged && <span class="pill warning" title="kubeslop asks before installing it">privileged</span>}

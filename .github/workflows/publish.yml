@@ -1,5 +1,6 @@
-# Publishes the store to GitHub Pages: index.json, signed with the store's key. Weekly too, so
-# the index's expiry moves on while the store still vouches for what it lists.
+# Publishes the store to GitHub Pages: index.json, signed with the store's key, and the site
+# built from the listings and their pages (web/). Weekly too, so the index's expiry moves on
+# while the store still vouches for what it lists.
 name: Publish
 
 on:
@@ -27,7 +28,20 @@ jobs:
         with: { python-version: "3.13" }
       - run: pip install --quiet pyyaml==6.0.3
       - run: python3 -m unittest discover -s scripts -p 'test_*.py'
-      - run: python3 scripts/build_index.py site
+      - run: python3 scripts/build_index.py build
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: pnpm, cache-dependency-path: web/pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+        working-directory: web
+      - name: Build the site
+        run: pnpm check && pnpm build
+        working-directory: web
+        env:
+          STORE_SITE: https://${{ github.repository_owner }}.github.io
+          STORE_BASE: /${{ github.event.repository.name }}
+      - run: cp build/index.json site/index.json
       - name: Sign the index
         env:
           KEY: ${{ secrets.STORE_SIGNING_KEY }}

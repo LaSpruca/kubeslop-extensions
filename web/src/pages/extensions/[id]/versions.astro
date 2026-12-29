@@ -1,0 +1,61 @@
+---
+import { render } from 'astro:content';
+import Product from '../../../layouts/Product.astro';
+import { listingPaths } from '../../../lib/paths';
+import { changelog, digest, type Listing } from '../../../lib/store';
+
+export const getStaticPaths = listingPaths;
+const { listing } = Astro.props as { listing: Listing };
+
+const versions = await Promise.all(
+  listing.versions.map(async (version, i) => {
+    const entry = await changelog(listing.id, version.version);
+    const older = listing.versions[i + 1];
+    const same = (a: unknown, b: unknown) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
+    return {
+      version,
+      date: entry?.data.date,
+      Content: entry ? (await render(entry)).Content : null,
+      morePermissions: older && !same(version.manifest.permissions, older.manifest.permissions),
+    };
+  }),
+);
+const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
+---
+<Product listing={listing} tab="versions">
+  <ol class="versions">
+    {versions.map(({ version, date, Content, morePermissions }, i) => (
+      <li id={`v${version.version}`}>
+        <div class="line">
+          <a class="number" href={`#v${version.version}`}>{version.version}</a>
+          {i === 0 && <span class="pill good">latest</span>}
+          {version.signature && <span class="pill">signed</span>}
+          {version.privileged && <span class="pill warning">privileged</span>}
+          {morePermissions && <span class="pill warning" title="Its manifest asks for different permissions from the version before">permissions changed</span>}
+          {date && <time datetime={date.toISOString()}>{day.format(date)}</time>}
+        </div>
+        <div class="prose">{Content ? <Content /> : <p class="none">No changelog for this version.</p>}</div>
+        <details>
+          <summary>Package</summary>
+          <code>{version.package.split('@')[0]}</code><br /><code class="digest">{digest(version)}</code>
+        </details>
+      </li>
+    ))}
+  </ol>
+</Product>
+
+<style>
+  .versions { list-style: none; margin: 0; padding: 0; }
+  li { position: relative; padding: 0 0 26px 22px; border-left: 1px solid var(--border); margin-left: 6px; }
+  li:last-child { border-left-color: transparent; }
+  li::before { content: ''; position: absolute; left: -6px; top: 5px; width: 11px; height: 11px; border-radius: 50%; background: var(--background); border: 2px solid var(--accent); }
+  li:not(:first-child)::before { border-color: var(--border); }
+  .line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .number { font: 600 16px var(--mono); color: var(--text); }
+  time { margin-left: auto; color: var(--faint); font-size: 12px; }
+  .prose { margin: 6px 0 4px; }
+  .none { color: var(--faint); font-style: italic; }
+  details { font-size: 12px; color: var(--muted); }
+  summary { cursor: pointer; color: var(--faint); }
+  .digest { word-break: break-all; color: var(--faint); }
+</style>

@@ -1,0 +1,50 @@
+---
+import Product from '../../../layouts/Product.astro';
+import { listingPaths } from '../../../lib/paths';
+import { permissions, REPOSITORY, type Listing } from '../../../lib/store';
+
+export const getStaticPaths = listingPaths;
+const { listing } = Astro.props as { listing: Listing };
+const latest = listing.versions[0];
+const p = permissions(latest.manifest);
+const nothing = !p.kubernetes.length && !p.secrets && !p.http.length && !p.credentials.length;
+---
+<Product listing={listing} tab="permissions">
+  <p class="lead">
+    What version {latest.version} may do. kubeslop makes its Kubernetes requests with the access of whoever is
+    looking, and refuses any its manifest doesn't allow, so it can never do more than the person using it.
+  </p>
+  {latest.privileged && (
+    <div class="callout">
+      <b>Privileged.</b> It can do more than read ordinary resources, so kubeslop asks before installing it, and the store
+      only lists it signed. <a href={`${REPOSITORY}#how-trust-works`}>What counts as privileged</a>
+    </div>
+  )}
+  <dl>
+    {p.kubernetes.length > 0 && <>
+      <dt>Kubernetes</dt>
+      <dd><table>
+        {p.kubernetes.map((rule) => <tr><td><code>{rule.what}</code></td><td>{rule.verbs.map((v) => <span class="pill">{v}</span>)}</td></tr>)}
+      </table></dd>
+    </>}
+    {p.secrets && <><dt>Secrets</dt><dd>Reads Secrets.</dd></>}
+    {p.http.length > 0 && <><dt>Outside the cluster</dt><dd>Makes HTTPS requests to<ul class="hosts">{p.http.map((h) => <li><code>{h}</code></li>)}</ul></dd></>}
+    {p.credentials.length > 0 && <><dt>Credentials</dt><dd>kubeslop signs those requests with your {p.credentials.map((c) => <code>{c}</code>)} sign-in. The extension never sees the token.</dd></>}
+    {nothing && <><dt>Nothing</dt><dd>It asks for no access.</dd></>}
+    {(p.limits.memory || p.limits.timeout) && <><dt>Limits</dt><dd>{[p.limits.memory && `${p.limits.memory} of memory`, p.limits.timeout && `${p.limits.timeout} a call`].filter(Boolean).join(', ')}</dd></>}
+  </dl>
+</Product>
+
+<style>
+  .lead { color: var(--muted); max-width: 70ch; margin-top: 0; }
+  .callout { border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); background: var(--warning-surface); border-radius: 8px; padding: 10px 14px; margin: 14px 0; max-width: 70ch; }
+  .callout b { color: var(--warning); }
+  dl { display: grid; grid-template-columns: 170px 1fr; gap: 12px 18px; margin: 18px 0 0; }
+  dt { font-weight: 600; }
+  dd { margin: 0; color: var(--muted); }
+  dd code { color: var(--text); margin-right: 6px; }
+  .hosts { margin: 4px 0 0; padding-left: 18px; }
+  table { border-collapse: collapse; }
+  td { padding: 3px 14px 3px 0; border-bottom: 1px solid var(--row-border); }
+  td .pill { margin-right: 4px; }
+</style>

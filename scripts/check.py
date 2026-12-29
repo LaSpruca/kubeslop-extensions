@@ -3,12 +3,15 @@ commit fetched: it only reads what the pull request changes, and never runs it.
 
     python3 scripts/check.py BASE HEAD AUTHOR
 
-- Only listings change, unless a maintainer opened it.
+- Only listings and their pages (storepage.md, changelogs, images in img/) change, unless a
+  maintainer opened it.
 - A new extension's listing names the author as its owner; a listed one is changed only by the
   owner on main.
 - Versions already listed don't change: they may only be removed.
 - Every version's package is public, pinned to its digest, and its manifest agrees with the
   listing; signed listings' signatures verify; privileged extensions are signed.
+- A listing's page files are the shapes and sizes the site builds from, and only its owner
+  changes them.
 """
 
 import os
@@ -17,9 +20,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from store import Refused, check_version, pull_manifest, read_listing
+from store import Refused, check_page_file, check_version, pull_manifest, read_listing
 
 LISTING = re.compile(r"^extensions/(?P<id>[^/]+)/listing\.yaml$")
+IN_A_LISTING = re.compile(r"^extensions/(?P<id>[^/]+)/.+$")
 
 
 def git(*args):
@@ -31,6 +35,25 @@ def show(revision, path):
         return git("show", f"{revision}:{path}")
     except subprocess.CalledProcessError:
         return None
+
+
+def show_bytes(revision, path):
+    result = subprocess.run(["git", "show", f"{revision}:{path}"], capture_output=True)
+    return result.stdout if result.returncode == 0 else None
+
+
+def check_page(base, head, path, directory, author, maintainer):
+    before_text, after_text = show(base, f"extensions/{directory}/listing.yaml"), show(head, f"extensions/{directory}/listing.yaml")
+    listing = read_listing(after_text) if after_text is not None else None
+    owner = read_listing(before_text)["owner"] if before_text is not None else listing and listing["owner"]
+    if owner and not maintainer and author.lower() != owner.lower():
+        raise Refused(f"{directory} is owned by {owner}: only they can change its page")
+    data = show_bytes(head, path)
+    if data is None:
+        return f"{path} is removed"
+    if listing is None:
+        raise Refused(f"{path} is for {directory}, which has no listing.yaml")
+    return check_page_file(path, data, listing, lambda other: show_bytes(head, other) is not None)
 
 
 def check_listing(base, head, path, directory, author, maintainer):
@@ -67,9 +90,12 @@ def main():
     report, refused = [], False
     for path in changed:
         match = LISTING.match(path)
+        page = IN_A_LISTING.match(path)
         try:
             if match:
                 report.append(f"✅ {check_listing(base, head, path, match['id'], author, maintainer)}")
+            elif page:
+                report.append(f"✅ {check_page(base, head, path, page['id'], author, maintainer)}")
             elif not maintainer:
                 raise Refused(f"{path} isn't a listing: only maintainers change anything else")
             else:

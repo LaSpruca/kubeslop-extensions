@@ -216,3 +216,86 @@ def index_entry(listing, manifests):
             item["signature"] = version["signature"].strip() + "\n"
         entry["versions"].append(item)
     return entry
+
+
+# What a listing's folder may hold beside listing.yaml, for its page on the store's site.
+PAGE_FILE = re.compile(
+    r"^extensions/(?P<id>[^/]+)/(?:"
+    r"(?P<storepage>storepage\.md)"
+    r"|changelog\.v(?P<changelog>\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)\.md"
+    r"|img/(?P<image>[a-z0-9][a-z0-9._-]{0,63}\.(?P<format>png|jpe?g|webp|gif))"
+    r")$"
+)
+MARKDOWN_LIMIT = 64 * 1024
+IMAGE_LIMIT = 2 * 1024 * 1024
+MAGIC = {
+    "png": (b"\x89PNG\r\n\x1a\n",),
+    "jpg": (b"\xff\xd8\xff",),
+    "jpeg": (b"\xff\xd8\xff",),
+    "gif": (b"GIF87a", b"GIF89a"),
+    "webp": (b"RIFF",),
+}
+
+
+def front_matter(text, path):
+    """The YAML between a Markdown file's opening --- lines, and its body."""
+    if not text.startswith("---\n"):
+        return {}, text
+    end = text.find("\n---", 4)
+    if end < 0:
+        raise Refused(f"{path} opens front matter with --- but never closes it")
+    try:
+        fields = yaml.safe_load(text[4:end]) or {}
+    except yaml.YAMLError as error:
+        raise Refused(f"{path} has front matter that isn't YAML: {error}")
+    if not isinstance(fields, dict):
+        raise Refused(f"{path} has front matter that isn't a map")
+    return fields, text[end + 4 :]
+
+
+def check_page_file(path, data, listing, exists):
+    """A file for a listing's page: storepage.md, changelog.v<version>.md, or an image in img/.
+    `exists` says whether another path is in the same commit, for the images a page names.
+    The site strips raw HTML and unsafe links from the Markdown when it builds, so here it is
+    only the shape that is checked."""
+    match = PAGE_FILE.match(path)
+    if not match:
+        raise Refused(f"{path} isn't something a listing's folder holds: listing.yaml, storepage.md, changelog.vX.Y.Z.md or img/*.png|jpg|webp|gif")
+    if match["image"]:
+        if len(data) > IMAGE_LIMIT:
+            raise Refused(f"{path} is {len(data) // 1024} KiB: images are at most {IMAGE_LIMIT // 1024 // 1024} MiB")
+        if not data.startswith(MAGIC[match["format"]]) or (match["format"] == "webp" and data[8:12] != b"WEBP"):
+            raise Refused(f"{path} isn't the {match['format']} image its name says")
+        return f"{path} is an image of {len(data) // 1024} KiB"
+    if len(data) > MARKDOWN_LIMIT:
+        raise Refused(f"{path} is longer than {MARKDOWN_LIMIT // 1024} KiB")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise Refused(f"{path} isn't UTF-8")
+    fields, _ = front_matter(text, path)
+    folder = path.rsplit("/", 1)[0]
+    if match["changelog"]:
+        if match["changelog"] not in {version["version"] for version in listing["versions"]}:
+            raise Refused(f"{path} is for version {match['changelog']}, which {listing['id']} doesn't list")
+        if set(fields) - {"date"}:
+            raise Refused(f"{path}'s front matter can only have date")
+        if "date" in fields and not re.match(r"^\d{4}-\d{2}-\d{2}$", str(fields["date"])):
+            raise Refused(f"{path}'s date should be written as 2026-12-31")
+        return f"{path} is the changelog of {match['changelog']}"
+    unknown = set(fields) - {"icon", "screenshots"}
+    if unknown:
+        raise Refused(f"{path}'s front matter has fields the store doesn't know: {', '.join(sorted(unknown))}")
+    images = [fields["icon"]] if "icon" in fields else []
+    screenshots = fields.get("screenshots") or []
+    if not isinstance(screenshots, list):
+        raise Refused(f"{path}'s screenshots should be a list of src and alt")
+    for shot in screenshots:
+        if not isinstance(shot, dict) or set(shot) != {"src", "alt"} or not all(isinstance(v, str) for v in shot.values()):
+            raise Refused(f"each of {path}'s screenshots has src and alt, both text")
+        images.append(shot["src"])
+    for image in images:
+        name = image.removeprefix("./") if isinstance(image, str) else ""
+        if not name.startswith("img/") or not PAGE_FILE.match(f"{folder}/{name}") or not exists(f"{folder}/{name}"):
+            raise Refused(f"{path} names {image!r}: name an image in its img/ folder, as ./img/screenshot.png")
+    return f"{path} is the page of {listing['id']}, with {len(screenshots)} screenshot(s)"

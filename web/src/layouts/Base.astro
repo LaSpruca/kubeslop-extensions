@@ -1,0 +1,34 @@
+---
+import '../styles/store.css';
+import { href, REPOSITORY } from '../lib/store';
+
+interface Props { title?: string; description?: string }
+const { title, description = 'Signed WebAssembly extensions for kubeslop.' } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} · kubeslop extensions` : 'kubeslop extensions'}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={href('kubeslop.svg')} type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href={href()}><img src={href('kubeslop.svg')} alt="" />kubeslop <span>extensions</span></a>
+      <nav>
+        <a href={href()}>Browse</a>
+        <a href={`${REPOSITORY}#publishing-an-extension`}>Publish</a>
+        <a href={`${REPOSITORY}#how-trust-works`}>How trust works</a>
+        <a href="https://github.com/LaSpruca/kubeslop">kubeslop</a>
+      </nav>
+    </header>
+    <slot />
+    <footer>
+      kubeslop reads this store from <a href={href('index.json')}>index.json</a>, signed with{' '}
+      <a href={href('store.pub')}>the store's key</a>. Listings are added by pull request to{' '}
+      <a href={REPOSITORY}>kubeslop-extensions</a>.
+    </footer>
+  </body>
+</html>
