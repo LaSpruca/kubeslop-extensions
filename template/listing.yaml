@@ -1,0 +1,24 @@
+# Copy this to extensions/<your id>/listing.yaml, and open a pull request.
+# The id is reverse DNS for something you control, such as your GitHub account: io.github.you.hello
+id: io.github.you.hello
+name: Hello
+# Your GitHub account. Only it can change this listing once it is merged.
+owner: you
+description: One line on what it does.
+homepage: https://github.com/you/kubeslop-hello
+keywords: [example]
+# What in a cluster suggests it is wanted: kubeslop suggests it where a cluster serves these kinds.
+detect:
+  - kind: { group: example.com, plural: hellos }
+# Optional, and required for privileged extensions: your OpenSSH public key. With it, every
+# version needs a signature of its package's digest, made with
+#   printf %s 'sha256:…' | ssh-keygen -Y sign -n kubeslop-extension -f ~/.ssh/your-key
+publicKey: ssh-ed25519 AAAA… you
+# Newest first. A version, once merged, never changes: publish a new one instead.
+versions:
+  - version: 0.1.0
+    package: ghcr.io/you/kubeslop-hello@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    signature: |
+      -----BEGIN SSH SIGNATURE-----
+      …
+      -----END SSH SIGNATURE-----

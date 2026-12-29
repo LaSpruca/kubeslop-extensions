@@ -1,0 +1,4 @@
+# Listings are checked by the Check workflow, which only lets their owners change them.
+# Everything else is the maintainers'.
+* @LaSpruca
+/extensions/

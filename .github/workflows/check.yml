@@ -1,0 +1,35 @@
+# Checks pull requests: who may change a listing, that its packages are what it says, and that
+# their signatures verify. It runs the scripts on main, and only reads what the pull request
+# changes, never running it: that is why it can run on pull_request_target.
+name: Check
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # main's scripts, not the pull request's.
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the pull request, as data only
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags origin "+refs/pull/$NUMBER/head:refs/remotes/pull/head"
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: pip install --quiet pyyaml==6.0.3
+      - run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python3 scripts/check.py "$BASE" pull/head "$AUTHOR"
