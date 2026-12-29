@@ -8,6 +8,8 @@ interface Props { listing: Listing; tab: 'overview' | 'versions' | 'permissions'
 const { listing, tab } = Astro.props;
 const page = (await everything()).find((entry) => entry.listing.id === listing.id)?.page;
 const latest = listing.versions[0];
+// Signing people in is for a server only: the desktop app never asks.
+const serverOnly = Boolean(latest.manifest.permissions?.authenticate);
 const base = href(`extensions/${listing.id}/`);
 const tabs = [
   { key: 'overview', label: 'Overview', path: base },
@@ -42,7 +44,9 @@ const shows = listing.detect.map((rule) => `${rule.kind.plural}.${rule.kind.grou
         <div class="content"><slot /></div>
         <aside class="facts">
           <div><b>Install</b>
-            <span>On the desktop, from the <i>Extensions</i> page. On a server, in the Helm values:</span>
+            {serverOnly
+              ? <span>Only on a server, in its Helm values, with its settings filled in:</span>
+              : <span>On the desktop, from the <i>Extensions</i> page. On a server, in the Helm values:</span>}
             <pre>{snippet(listing)}</pre></div>
           <div><b>Latest</b><span>{latest.version}</span></div>
           <div><b>Package</b><code>{repository(latest)}</code></div>

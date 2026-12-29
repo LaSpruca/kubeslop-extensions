@@ -7,7 +7,7 @@ export const getStaticPaths = listingPaths;
 const { listing } = Astro.props as { listing: Listing };
 const latest = listing.versions[0];
 const p = permissions(latest.manifest);
-const nothing = !p.kubernetes.length && !p.secrets && !p.http.length && !p.credentials.length;
+const nothing = !p.kubernetes.length && !p.secrets && !p.authenticate && !p.http.length && !p.credentials.length;
 ---
 <Product listing={listing} tab="permissions">
   <p class="lead">
@@ -28,6 +28,7 @@ const nothing = !p.kubernetes.length && !p.secrets && !p.http.length && !p.crede
       </table></dd>
     </>}
     {p.secrets && <><dt>Secrets</dt><dd>Reads Secrets.</dd></>}
+    {p.authenticate && <><dt>Signing in</dt><dd>On a server set up to ask it, decides who is signed in, and so as whom the server acts in the cluster. The desktop app never asks it.</dd></>}
     {p.http.length > 0 && <><dt>Outside the cluster</dt><dd>Makes HTTPS requests to<ul class="hosts">{p.http.map((h) => <li><code>{h}</code></li>)}</ul></dd></>}
     {p.credentials.length > 0 && <><dt>Credentials</dt><dd>kubeslop signs those requests with your {p.credentials.map((c) => <code>{c}</code>)} sign-in. The extension never sees the token.</dd></>}
     {nothing && <><dt>Nothing</dt><dd>It asks for no access.</dd></>}
