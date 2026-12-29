@@ -10,6 +10,13 @@ export default defineConfig({
   base: process.env.STORE_BASE ?? '/kubeslop-extensions',
   trailingSlash: 'always',
   outDir: '../site',
+  image: {
+    // Every image gets a srcset, so a phone doesn't download what a 4K screen needs, and keeps
+    // its aspect ratio while it loads. Markdown images in pages included.
+    layout: 'constrained',
+    responsiveStyles: true,
+    breakpoints: [360, 480, 640, 800, 960, 1280, 1600, 1920, 2400],
+  },
   markdown: {
     // Listings come from anybody's pull request, and the pages are served from the store's own
     // origin: their Markdown gets no raw HTML and no links other than http(s), mailto and relative.

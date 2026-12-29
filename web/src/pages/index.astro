@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Badges from '../components/Badges.astro';
 import Icon from '../components/Icon.astro';
@@ -16,14 +16,16 @@ const all = (await everything()).sort((a, b) => a.listing.name.localeCompare(b.l
       <input id="search" type="search" placeholder={`Search ${all.length} extension${all.length === 1 ? '' : 's'}`} autocomplete="off" />
     </section>
     <section class="grid" id="grid">
-      {all.map(({ listing, page }) => {
+      {all.map(({ listing, page }, index) => {
         const shot = page?.data.screenshots[0];
         return (
           <a class="card" href={href(`extensions/${listing.id}/`)}
              data-search={[listing.name, listing.id, listing.owner, listing.description, ...listing.keywords].join(' ').toLowerCase()}>
             <div class="shot">
               {shot
-                ? <Image src={shot.src} alt={shot.alt} width={640} />
+                ? <Picture src={shot.src} alt={shot.alt} formats={['avif', 'webp']} fallbackFormat="webp" layout="full-width"
+                    sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1080px) 50vw, 340px"
+                    priority={index < 3} />
                 : <div class="blank"><Icon name={listing.name} icon={page?.data.icon} size={56} /></div>}
             </div>
             <div class="body">
@@ -70,7 +72,8 @@ const all = (await everything()).sort((a, b) => a.listing.name.localeCompare(b.l
   .card:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
   .card[hidden] { display: none; }
   .shot { aspect-ratio: 16 / 9; background: var(--panel); border-bottom: 1px solid var(--row-border); overflow: hidden; }
-  .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+  .shot :global(picture) { display: block; height: 100%; }
+  .shot :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
   .blank { height: 100%; display: grid; place-items: center; }
   .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
   .title { display: flex; align-items: baseline; gap: 8px; }
