@@ -16,9 +16,10 @@ refuses an index that isn't signed with that key ([`store.pub`](store.pub)) or t
    version's digest. kubeslop and the store both check it.
 3. **Privileged extensions must be signed.** An extension is privileged when its manifest lets it
    read Secrets, sign requests outside the cluster with somebody's credentials (`credentials`),
-   write to every resource or to RBAC, act as somebody else, or reach into what runs (exec,
-   attach, port-forward, proxy, tokens). The store won't list one without a
-   signature, and kubeslop asks before installing one.
+   decide who is signed in to a kubeslop server (`authenticate`), write to every resource or to
+   RBAC, act as somebody else, or reach into what runs (exec, attach, port-forward, proxy,
+   tokens). The store won't list one without a signature, and kubeslop asks before installing
+   one.
 4. **Extensions act as whoever is looking.** kubeslop makes an extension's requests with the
    viewer's own access, and refuses any that its manifest doesn't allow. An extension can
    never do more than the person using it.
