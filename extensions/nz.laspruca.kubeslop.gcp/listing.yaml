@@ -1,0 +1,24 @@
+# Written by kubeslop's release workflow.
+id: nz.laspruca.kubeslop.gcp
+name: Google Cloud Monitoring
+owner: LaSpruca
+description: Usage history for GKE clusters, from Google Cloud Monitoring.
+homepage: https://github.com/LaSpruca/kubeslop/tree/main/extensions/gcp
+keywords:
+- gcp
+- gke
+- google
+- monitoring
+- metrics
+- usage
+publicKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILk/ASlE8dIxaMFBx5QOIbzwD6D4V8mDMfZ1TNH6dVUF LaSpruca kubeslop extensions
+versions:
+- version: 0.1.0
+  package: ghcr.io/laspruca/kubeslop-gcp@sha256:4f683ab4aec7dbc05c1e3a2aefd04210d8a089647e029de1e203cfae77e4c45e
+  signature: |
+    -----BEGIN SSH SIGNATURE-----
+    U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAguT8BKUTx0jFowUHHlA4hvPAPoP
+    hXyYMx9nVM0fp1VQUAAAASa3ViZXNsb3AtZXh0ZW5zaW9uAAAAAAAAAAZzaGE1MTIAAABT
+    AAAAC3NzaC1lZDI1NTE5AAAAQGMmmCHCbhGW/aPcjb39CazxtDZqmPvb470K+jdhRx2rkQ
+    0SxblvKKDxtMc4YX2K/kHecYeUGBU5svTgf4eQYQg=
+    -----END SSH SIGNATURE-----
