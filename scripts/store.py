@@ -82,7 +82,8 @@ def read_listing(text, path="listing.yaml"):
 
 def privileged(permissions):
     """The same as kubeslop's Permissions::privileged."""
-    if permissions.get("secrets"):
+    # Acting with somebody's credentials outside the cluster is as much as reading Secrets.
+    if permissions.get("secrets") or permissions.get("credentials"):
         return True
     for rule in permissions.get("kubernetes", []):
         verbs = rule.get("verbs", [])
@@ -95,7 +96,7 @@ def privileged(permissions):
             "*" in verbs
             or any(verb in ("impersonate", "escalate", "bind") for verb in verbs)
             or (writes and ("*" in resources or rbac))
-            or reaching
+            or (reaching and any(verb not in ("list", "watch") for verb in verbs))
         ):
             return True
     return False

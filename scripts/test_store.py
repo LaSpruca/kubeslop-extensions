@@ -65,6 +65,11 @@ class Privilege(unittest.TestCase):
         self.assertTrue(privileged({"kubernetes": [rule([""], ["users"], ["impersonate"])]}))
         self.assertFalse(privileged({"kubernetes": [rule(["argoproj.io"], ["applications"], ["get", "patch"])]}))
         self.assertTrue(privileged({"kubernetes": [], "secrets": True}))
+        # Reaching hosts is said at install; signing requests as somebody needs a signature.
+        self.assertFalse(privileged({"http": ["monitoring.googleapis.com"]}))
+        self.assertTrue(privileged({"http": ["monitoring.googleapis.com"], "credentials": ["google"]}))
+        # Listing pods' exec subresource only names it, as kubeslop judges it.
+        self.assertFalse(privileged({"kubernetes": [rule([""], ["pods/exec"], ["list"])]}))
 
 
 class Signatures(unittest.TestCase):
