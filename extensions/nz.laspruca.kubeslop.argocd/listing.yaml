@@ -1,0 +1,27 @@
+# Written by kubeslop's release workflow.
+id: nz.laspruca.kubeslop.argocd
+name: Argo CD
+owner: LaSpruca
+description: Sync, refresh and inspect Argo CD Applications.
+homepage: https://github.com/LaSpruca/kubeslop/tree/main/extensions/argocd
+keywords:
+- argocd
+- argo
+- gitops
+- sync
+- deploy
+detect:
+- kind:
+    group: argoproj.io
+    plural: applications
+publicKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILk/ASlE8dIxaMFBx5QOIbzwD6D4V8mDMfZ1TNH6dVUF LaSpruca kubeslop extensions
+versions:
+- version: 0.1.0
+  package: ghcr.io/laspruca/kubeslop-argocd@sha256:89c07b353073beb0b9a569ef54d68fb79a07b0900bbee37c781d98f5cdc35d92
+  signature: |
+    -----BEGIN SSH SIGNATURE-----
+    U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAguT8BKUTx0jFowUHHlA4hvPAPoP
+    hXyYMx9nVM0fp1VQUAAAASa3ViZXNsb3AtZXh0ZW5zaW9uAAAAAAAAAAZzaGE1MTIAAABT
+    AAAAC3NzaC1lZDI1NTE5AAAAQEsOI8w+ugo9t6cOVLPdJNVZjRA3cjc9qIa410Tb7KKlD4
+    fRWQM0GFg79j3pOArG+YTNlV1E8UwRRSl+BSVnPgY=
+    -----END SSH SIGNATURE-----
